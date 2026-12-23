@@ -1,4 +1,5 @@
 """Double-entry core. Money is integer cents. Entries are immutable."""
+from datetime import date
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from .models import Account, AccountType, DEBIT_NORMAL, JournalEntry, JournalLine
@@ -19,7 +20,8 @@ def balance_cents(db: Session, account: Account) -> int:
     return debits - credits if account.type in DEBIT_NORMAL else credits - debits
 
 def post_entry(db: Session, description: str, kind: str,
-               lines: list[tuple[int, int, int]], reversal_of_id=None) -> JournalEntry:
+               lines: list[tuple[int, int, int]], reversal_of_id=None,
+               value_date: date | None = None) -> JournalEntry:
     """lines: (account_id, debit_cents, credit_cents). Enforces balance."""
     total_debits = sum(d for _, d, _ in lines)
     total_credits = sum(c for _, _, c in lines)
@@ -34,7 +36,8 @@ def post_entry(db: Session, description: str, kind: str,
                 "A line is either a debit or a credit, never both.")
         if not db.get(Account, account_id):
             raise LedgerError(404, "account_not_found", f"Account {account_id} not found.")
-    entry = JournalEntry(description=description, kind=kind, reversal_of_id=reversal_of_id)
+    entry = JournalEntry(description=description, kind=kind, reversal_of_id=reversal_of_id,
+                         value_date=value_date or date.today())
     entry.lines = [JournalLine(account_id=a, debit_cents=d, credit_cents=c)
                    for a, d, c in lines]
     db.add(entry)

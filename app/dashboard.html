@@ -2,89 +2,854 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Payments Ledger — Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ledger">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<title>Payments Ledger — Fintech Dashboard</title>
 <style>
-  :root{--bg:#0b0e13;--card:#141a23;--line:#232d3b;--text:#e8edf3;--muted:#8b98a9;--accent:#f5b544;--green:#3ecf8e;--red:#f26d6d}
+  :root{
+    /* unslop spacing scale — every gap/padding comes from here */
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+    --ink:#0e2233; --muted:#43596e; --faint:#64798e;
+    --amber:#d97706; --teal:#0d9488; --green:#16a34a; --red:#e11d48; --blue:#2563eb;
+    --glass:rgba(255,255,255,.72); --glass-strong:rgba(255,255,255,.88);
+    --edge:rgba(21,74,128,.14); --hair:rgba(21,74,128,.10);
+    --spring:cubic-bezier(.34,1.45,.64,1);
+  }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:32px 20px 48px}
+  html{scroll-behavior:smooth}
+  .tab-panel[hidden]{display:none!important}
+  .tab-panel{animation:panel-in .28s ease}
+  @keyframes panel-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  body{
+    min-height:100vh;color:var(--ink);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;padding:var(--s5) var(--s5) var(--s7);overflow-x:hidden;
+    background:#eaf2fa;
+  }
+  .aurora{position:fixed;inset:0;z-index:-2;overflow:hidden;background:
+    radial-gradient(1100px 620px at 85% -10%,rgba(45,212,191,.18),transparent 60%),
+    radial-gradient(900px 560px at -10% 30%,rgba(59,130,246,.22),transparent 62%),
+    radial-gradient(760px 500px at 70% 115%,rgba(147,197,253,.28),transparent 60%),
+    linear-gradient(160deg,#f4f9fe 0%,#eaf2fa 55%,#e2eef9 100%)}
+  .aurora::before,.aurora::after{content:"";position:absolute;border-radius:50%;filter:blur(70px);will-change:transform}
+  .aurora::before{width:560px;height:560px;left:-140px;top:-180px;
+    background:radial-gradient(circle at 35% 35%,rgba(45,212,191,.35),rgba(59,130,246,.10) 70%);
+    animation:drift 26s ease-in-out infinite alternate}
+  .aurora::after{width:480px;height:480px;right:-120px;bottom:-200px;
+    background:radial-gradient(circle at 60% 40%,rgba(147,197,253,.55),rgba(96,165,250,.12) 72%);
+    animation:drift 32s ease-in-out infinite alternate-reverse}
+  @keyframes drift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(90px,60px,0) scale(1.12)}}
+  .grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.18;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E")}
+
   .wrap{max-width:1180px;margin:0 auto}
-  header{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;margin-bottom:6px}
-  h1{font-size:28px;letter-spacing:-.02em}
-  h1 span{color:var(--accent)}
-  .badge{border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--muted);font-size:12.5px}
-  .sub{color:var(--muted);margin-bottom:26px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-bottom:16px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
-  .card h2{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:14px}
-  .big{font-size:34px;font-weight:700;letter-spacing:-.02em}
-  .ok{color:var(--green)} .bad{color:var(--red)}
-  .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
-  .row:first-of-type{border-top:none}
-  .name{font-weight:600}.meta{color:var(--muted);font-size:13px}
-  .amt{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
-  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-  th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em;text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}
-  th:first-child{text-align:left}
-  td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right}
-  td:first-child{text-align:left}
-  tr:last-child td{border-bottom:none}
-  .kind{color:var(--accent);text-transform:capitalize}
-  footer{color:var(--muted);font-size:13px;margin-top:22px}
-  a{color:var(--accent)}
-  @media(max-width:520px){body{padding:20px 14px 36px}h1{font-size:23px}.big{font-size:28px}.card{padding:16px}}
+  header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:10px}
+  h1{font-size:34px;font-weight:750;letter-spacing:-.03em;line-height:1.05}
+  h1 span{background:linear-gradient(92deg,#2563eb,#0d9488);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .badge{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:7px 14px;
+    font-size:12.5px;font-weight:600;color:var(--ink);
+    background:var(--glass);border:1px solid var(--edge);
+    -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 8px 24px rgba(21,74,128,.12)}
+  .badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green);
+    box-shadow:0 0 10px var(--green)}
+  .sub{color:var(--muted);max-width:680px;margin-bottom:var(--s2);font-size:15.5px}
+  .period{color:var(--faint);font-size:13px;margin-bottom:var(--s5);font-variant-numeric:tabular-nums}
+
+  /* ---- grouped sections ---- */
+  .group{margin-bottom:var(--s6);scroll-margin-top:96px}
+  .group-head{display:flex;align-items:baseline;gap:var(--s3);margin-bottom:var(--s4)}
+  .group-head .no{font-size:12px;font-weight:800;letter-spacing:.16em;color:var(--amber)}
+  .group-head h2{font-size:20px;font-weight:730;letter-spacing:-.02em}
+  .group-head p{color:var(--faint);font-size:13px;margin-left:auto;text-align:right}
+  .grid{display:grid;gap:var(--s4)}
+  .grid.stats{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+  .grid.two{grid-template-columns:1.35fr 1fr}
+  .grid.accounts{grid-template-columns:1.35fr 1fr}
+  @media(max-width:860px){.grid.two,.grid.accounts{grid-template-columns:1fr}
+    .group-head p{display:none}}
+
+  .card{
+    position:relative;border-radius:20px;padding:var(--s5);overflow:hidden;
+    background:linear-gradient(155deg,var(--glass-strong),var(--glass) 60%,rgba(255,255,255,.55));
+    border:1px solid var(--edge);
+    -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),
+      0 16px 36px rgba(21,74,128,.10);
+    transition:transform .45s var(--spring),box-shadow .45s ease,border-color .3s ease;
+  }
+  .card::before{content:"";position:absolute;inset:0 0 auto 0;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent)}
+  .card:hover{transform:translateY(-3px);border-color:rgba(37,99,235,.30);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,1),0 24px 48px rgba(21,74,128,.16)}
+  .card h3{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.14em;
+    color:var(--faint);margin-bottom:14px}
+  .big{font-size:38px;font-weight:760;letter-spacing:-.035em;line-height:1;
+    font-variant-numeric:tabular-nums}
+  .ok{color:var(--green)} .bad{color:var(--red)} .teal{color:var(--teal)} .amber{color:var(--amber)}
+  .meta{color:var(--muted);font-size:13.5px;margin-top:10px}
+  .pill{display:inline-block;margin-top:12px;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:700;
+    background:rgba(22,163,74,.10);color:#166534;border:1px solid rgba(22,163,74,.35)}
+  .pill.bad{background:rgba(225,29,72,.08);color:#9f1239;border-color:rgba(225,29,72,.35)}
+
+  /* ---- charts ---- */
+  .chart{width:100%;height:auto;display:block}
+  .chart text{fill:var(--faint);font-size:11px;font-family:inherit;font-variant-numeric:tabular-nums}
+  .chart .val{fill:var(--ink);font-weight:700;font-size:11px}
+  .chart .gridline{stroke:rgba(21,74,128,.10);stroke-width:1}
+  .chart .axis{stroke:rgba(21,74,128,.28);stroke-width:1}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;color:var(--muted);font-size:13px}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+  .note{color:var(--faint);font-size:12.5px;margin-top:10px}
+
+  /* ---- accounts ---- */
+  .row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;
+    padding:12px 2px;border-top:1px solid var(--hair)}
+  .row:first-of-type{border-top:none;padding-top:2px}
+  .name{font-weight:650}
+  .row .meta{margin-top:1px;font-size:12.5px;color:var(--faint)}
+  .amt{font-variant-numeric:tabular-nums;font-weight:700;font-size:16px;white-space:nowrap;letter-spacing:-.01em}
+  .amt.neg{color:var(--red)}
+  .sharebar{height:6px;border-radius:99px;background:rgba(21,74,128,.10);margin-top:8px;overflow:hidden}
+  .sharebar i{display:block;height:100%;border-radius:99px}
+  .donutwrap{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+  .donut{flex:0 0 auto}
+  .donut-legend{flex:1;min-width:170px}
+
+  /* ---- activity ---- */
+  .month-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+    padding:18px 2px 8px;border-top:1px solid var(--hair);font-variant-numeric:tabular-nums}
+  .month-head:first-of-type{border-top:none;padding-top:2px}
+  .month-head .m{font-weight:750;letter-spacing:-.01em}
+  .month-head .t{color:var(--faint);font-size:13px}
+  .entry{display:flex;align-items:center;gap:var(--s3);padding:var(--s2) var(--s1);border-top:1px solid var(--hair);border-radius:8px;transition:background .2s ease}
+  .entry:hover{background:rgba(37,99,235,.05)}
+  .entry .d{color:var(--faint);font-size:13px;width:74px;flex:0 0 auto;font-variant-numeric:tabular-nums}
+  .entry .desc{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .kind{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;
+    text-transform:capitalize;background:rgba(217,119,6,.10);color:#92400e;border:1px solid rgba(217,119,6,.32);flex:0 0 auto}
+  .kind.income{background:rgba(13,148,136,.10);color:#0f766e;border-color:rgba(13,148,136,.35)}
+  .kind.out{background:rgba(225,29,72,.08);color:#9f1239;border-color:rgba(225,29,72,.32)}
+  .activity-scroll{max-height:560px;overflow-y:auto;padding-right:4px}
+  .largest .row .meta{font-variant-numeric:tabular-nums}
+
+  footer{color:var(--faint);font-size:13px;margin-top:26px;text-align:center}
+  a{color:var(--blue);text-decoration:none;font-weight:600}
+  a:hover{text-decoration:underline}
+  a:focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:4px}
+
+  @media(max-width:560px){
+    body{padding:26px 14px 40px}h1{font-size:27px}.big{font-size:32px}
+    .card{padding:19px;border-radius:19px}.sub{font-size:14.5px}
+    .entry .d{width:62px}.kind{display:none}
+  }
+
+  /* ---- top navigation (no sidebar) ---- */
+  .topnav{position:sticky;top:var(--s3);z-index:20;display:flex;align-items:center;gap:var(--s4);
+    padding:var(--s3) var(--s4);margin-bottom:var(--s5);border-radius:16px;
+    background:rgba(255,255,255,.78);border:1px solid var(--edge);
+    -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 32px rgba(21,74,128,.12)}
+  .topnav .brand{font-weight:780;letter-spacing:-.02em;font-size:17px;white-space:nowrap}
+  .topnav .brand span{background:linear-gradient(92deg,#2563eb,#0d9488);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .topnav nav{display:flex;gap:var(--s1);margin-left:auto;flex-wrap:nowrap;align-items:center}
+  .topnav .tab-btn{appearance:none;border:1px solid transparent;background:transparent;cursor:pointer;
+    font:inherit;color:var(--muted);font-weight:650;font-size:14px;padding:var(--s2) var(--s3);
+    border-radius:10px;transition:background .2s ease,color .2s ease,box-shadow .2s ease;white-space:nowrap}
+  .topnav .tab-btn:hover{background:rgba(37,99,235,.09);color:var(--blue)}
+  .topnav .tab-btn[aria-selected="true"]{color:#fff;border-color:rgba(255,255,255,.35);
+    background:linear-gradient(140deg,#1d4ed8,#2563eb 55%,#0d9488 135%);
+    box-shadow:0 8px 20px rgba(37,99,235,.28)}
+  .topnav .tab-btn:focus-visible,.topnav .docs-link:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .topnav .docs-link{color:var(--muted);font-weight:650;font-size:14px;padding:var(--s2) var(--s3);border-radius:10px;white-space:nowrap}
+  .topnav .docs-link:hover{background:rgba(37,99,235,.09);color:var(--blue);text-decoration:none}
+  /* ---- key balance card: blue gradient, colour with purpose ---- */
+  .card.hero{background:linear-gradient(140deg,#1d4ed8 0%,#2563eb 45%,#0d9488 130%);
+    border-color:rgba(255,255,255,.35);color:#fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 20px 44px rgba(37,99,235,.35)}
+  .card.hero h3{color:rgba(255,255,255,.78)}
+  .card.hero .meta{color:rgba(255,255,255,.85)}
+  .card.hero:hover{border-color:rgba(255,255,255,.55)}
+  /* ---- account category cards: own space, recognisable icon ---- */
+  .acct{display:flex;gap:var(--s4);align-items:flex-start;padding:var(--s4);
+    border:1px solid var(--hair);border-radius:16px;background:rgba(255,255,255,.55);
+    margin-bottom:var(--s3);transition:border-color .2s ease,background .2s ease,transform .3s var(--spring)}
+  .acct:last-child{margin-bottom:0}
+  .acct:hover{border-color:rgba(37,99,235,.32);background:rgba(255,255,255,.85);transform:translateY(-2px)}
+  .acct .icon{flex:0 0 auto;width:44px;height:44px;border-radius:13px;display:grid;place-items:center}
+  .acct .icon svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .acct .body{flex:1;min-width:0}
+  @media(max-width:760px){
+    body{padding-bottom:104px}
+    .topnav{position:fixed;top:auto;left:var(--s3);right:var(--s3);
+      bottom:calc(var(--s3) + env(safe-area-inset-bottom));z-index:40;
+      padding:var(--s2);margin:0;border-radius:18px}
+    .topnav .brand,.topnav .docs-link{display:none}
+    .topnav nav{margin:0;width:100%;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+    .topnav .tab-btn{padding:10px 2px;font-size:12.5px;border-radius:12px;text-align:center}
+  }
+  /* ---- CSV import ---- */
+  .import-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:var(--s4)}
+  @media(max-width:860px){.import-grid{grid-template-columns:1fr}}
+  .dropzone{border:1.5px dashed rgba(37,99,235,.38);border-radius:16px;
+    padding:var(--s6) var(--s5);text-align:center;background:rgba(255,255,255,.45);
+    transition:border-color .2s ease,background .2s ease}
+  .dropzone.drag{border-color:var(--blue);background:rgba(37,99,235,.08)}
+  .dropzone .dz-title{font-weight:730;font-size:16px;letter-spacing:-.01em;margin-bottom:var(--s1)}
+  .dropzone .dz-sub{color:var(--muted);font-size:13.5px;margin-bottom:var(--s4)}
+  .btn{display:inline-block;border:none;cursor:pointer;font:inherit;font-weight:700;
+    font-size:14px;color:#fff;padding:var(--s3) var(--s5);border-radius:12px;
+    background:linear-gradient(140deg,#1d4ed8,#2563eb 55%,#0d9488 135%);
+    box-shadow:0 10px 24px rgba(37,99,235,.30);
+    transition:transform .3s var(--spring),box-shadow .3s ease,opacity .2s ease}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(37,99,235,.38)}
+  .btn:disabled{opacity:.55;cursor:wait;transform:none}
+  .btn:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+  .import-result{margin-top:var(--s4);font-variant-numeric:tabular-nums}
+  .import-result .counts{display:flex;flex-wrap:wrap;gap:var(--s2)}
+  .count-chip{padding:var(--s2) var(--s3);border-radius:999px;font-size:13px;font-weight:700;
+    background:rgba(13,148,136,.10);color:#0f766e;border:1px solid rgba(13,148,136,.32)}
+  .count-chip.skip{background:rgba(217,119,6,.10);color:#92400e;border-color:rgba(217,119,6,.32)}
+  .count-chip.err{background:rgba(225,29,72,.08);color:#9f1239;border-color:rgba(225,29,72,.32)}
+  .error-rows{margin-top:var(--s3);color:var(--muted);font-size:13px}
+  .error-rows li{margin-left:var(--s4);margin-top:var(--s1)}
+  .steps{margin-left:var(--s4);color:var(--muted);font-size:14px}
+  .steps li{margin-top:var(--s2)}
+  .steps b{color:var(--ink)}
+  /* ---- budgets & goals ---- */
+  .progress{height:12px;border-radius:99px;background:rgba(21,74,128,.10);
+    overflow:hidden;margin:var(--s3) 0}
+  .progress i{display:block;height:100%;border-radius:99px;
+    background:linear-gradient(90deg,#0d9488,#2563eb);
+    transition:width .6s var(--spring)}
+  .progress i.near{background:linear-gradient(90deg,#d97706,#f59e0b)}
+  .progress i.over{background:linear-gradient(90deg,#e11d48,#f43f5e)}
+  .status-chip{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;
+    background:rgba(22,163,74,.10);color:#166534;border:1px solid rgba(22,163,74,.32)}
+  .status-chip.near{background:rgba(217,119,6,.10);color:#92400e;border-color:rgba(217,119,6,.32)}
+  .status-chip.overshoot{background:rgba(225,29,72,.08);color:#9f1239;border-color:rgba(225,29,72,.32)}
+  .plan-card{border:1px solid var(--hair);border-radius:16px;padding:var(--s4);
+    background:rgba(255,255,255,.55);margin-bottom:var(--s3)}
+  .plan-card:last-child{margin-bottom:0}
+  .plan-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3);flex-wrap:wrap}
+  .mini-form{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s4)}
+  .mini-form input,.mini-form select{font:inherit;font-size:14px;padding:var(--s2) var(--s3);
+    border:1px solid var(--edge);border-radius:10px;background:rgba(255,255,255,.85);color:var(--ink)}
+  .mini-form input:focus,.mini-form select:focus{outline:2px solid var(--teal);outline-offset:1px}
+  .btn.small{padding:var(--s2) var(--s4);font-size:13.5px}
+  .btn.ghost{background:rgba(255,255,255,.7);color:var(--blue);border:1px solid var(--edge);box-shadow:none}
+  @media(prefers-reduced-motion:reduce){
+    .aurora::before,.aurora::after{animation:none}
+    .card{transition:none}.card:hover{transform:none}
+    .tab-panel{animation:none}
+    html{scroll-behavior:auto}
+  }
 </style>
 </head>
 <body>
+<div class="aurora" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
 <div class="wrap">
-  <header>
-    <h1>Payments <span>Ledger</span></h1>
-    <span class="badge">Portfolio project · synthetic data · no real money</span>
-  </header>
-  <p class="sub">Double-entry ledger with idempotent transfers. Balances are derived from journal lines, never stored. Read-only view of the live API.</p>
-
-  <div class="grid">
-    <section class="card"><h2>Trial balance</h2>
-      <div class="big" id="tb-net">—</div>
-      <div class="meta" id="tb-detail">Loading…</div>
-    </section>
-    <section class="card"><h2>Accounts</h2><div id="accounts">Loading…</div></section>
-    <section class="card"><h2>Wallet balances</h2><div id="balances">Loading…</div></section>
+  <div class="topnav">
+    <span class="brand">Payments <span>Ledger</span></span>
+    <nav role="tablist" aria-label="Ledger app pages">
+      <button class="tab-btn" type="button" role="tab" id="tab-overview" data-tab="overview" aria-controls="panel-overview" aria-selected="true">Overview</button>
+      <button class="tab-btn" type="button" role="tab" id="tab-cashflow" data-tab="cashflow" aria-controls="panel-cashflow" aria-selected="false" tabindex="-1">Cashflow</button>
+      <button class="tab-btn" type="button" role="tab" id="tab-budgets" data-tab="budgets" aria-controls="panel-budgets" aria-selected="false" tabindex="-1">Budgets</button>
+      <button class="tab-btn" type="button" role="tab" id="tab-import" data-tab="import" aria-controls="panel-import" aria-selected="false" tabindex="-1">Import</button>
+      <button class="tab-btn" type="button" role="tab" id="tab-ask" data-tab="ask" aria-controls="panel-ask" aria-selected="false" tabindex="-1">Ask</button>
+      <a class="docs-link" href="/docs">API docs</a>
+    </nav>
   </div>
+  <header>
+    <h1>Your money, <span>proven</span></h1>
+    <span class="badge">Portfolio project · synthetic data · sample transactions · no real money</span>
+  </header>
+  <p class="sub">A double-entry fintech ledger with idempotent transfers and analytics derived from journal lines — balances are never stored, they are proven.</p>
+  <p class="period" id="period">Loading…</p>
 
-  <section class="card"><h2>Recent journal entries</h2>
-    <table><thead><tr><th>Entry</th><th>Kind</th><th>Description</th><th>Debits</th><th>Credits</th></tr></thead>
-    <tbody id="entries"><tr><td colspan="5">Loading…</td></tr></tbody></table>
+  <main>
+  <section class="tab-panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" data-tab-panel="overview">
+  <!-- 01 OVERVIEW -->
+  <section class="group" id="sec-overview" aria-label="Overview">
+    <div class="group-head"><span class="no">01</span><h2>Overview</h2>
+      <p>Headline position, proven by the trial balance</p></div>
+    <div class="grid stats">
+      <div class="card hero"><h3>Net position</h3>
+        <div class="big" id="ov-net">—</div>
+        <div class="meta">Sum of asset-account balances</div></div>
+      <div class="card"><h3>Total income</h3>
+        <div class="big teal" id="ov-income">—</div>
+        <div class="meta" id="ov-out">Out —</div></div>
+      <div class="card"><h3>Savings rate</h3>
+        <div class="big amber" id="ov-savings">—</div>
+        <div class="meta" id="ov-savings-note">Share of income not consumed by expenses</div></div>
+      <div class="card"><h3>Trial balance</h3>
+        <div class="big" id="ov-tb">—</div>
+        <div class="meta" id="ov-tb-detail">Loading…</div>
+        <span class="pill" id="ov-tb-pill" hidden></span></div>
+      <div class="card"><h3>Activity</h3>
+        <div class="big" id="ov-entries">—</div>
+        <div class="meta" id="ov-avg">journal entries</div></div>
+    </div>
+    <div class="group-head" style="margin-top:var(--s6)"><span class="no">02</span><h2>Balance</h2>
+      <p>Net position over time</p></div>
+    <div class="card"><h3>Balance over time</h3>
+        <div id="balance-chart">Loading…</div>
+        <div class="legend" id="balance-legend"></div>
+        <p class="note">Running balance after every journal entry, in value-date order.</p>
+      </div>
+  </section>
   </section>
 
-  <footer>API docs at <a href="/docs">/docs</a> · Amounts in AUD, stored as integer cents · ECU Finance portfolio project</footer>
+  <!-- CASHFLOW TAB -->
+  <section class="tab-panel" id="panel-cashflow" role="tabpanel" aria-labelledby="tab-cashflow" data-tab-panel="cashflow" hidden>
+  <!-- 02 CASHFLOW -->
+  <section class="group" id="sec-cashflow" aria-label="Cashflow">
+    <div class="group-head"><span class="no">01</span><h2>Cashflow</h2>
+      <p>Income vs out by month, accounts and activity</p></div>
+    <div class="grid">
+      <div class="card"><h3>Monthly cashflow</h3>
+        <div id="cashflow-chart">Loading…</div>
+        <div class="legend">
+          <span><i style="background:var(--teal)"></i>Income</span>
+          <span><i style="background:var(--red)"></i>Out (expenses)</span>
+          <span><i style="background:var(--amber)"></i>Internal transfers</span>
+          <span><i style="background:var(--green);border-radius:99px"></i>Net</span>
+        </div>
+        <p class="note">Internal transfers move money between own accounts — neither income nor spending, so they get their own series.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 ACCOUNTS -->
+  <section class="group" id="sec-accounts" aria-label="Accounts">
+    <div class="group-head"><span class="no">02</span><h2>Accounts</h2>
+      <p>Balances derived from journal lines</p></div>
+    <div class="grid accounts">
+      <div class="card"><h3>All accounts</h3><div id="accounts">Loading…</div></div>
+      <div class="card"><h3>Balance share</h3>
+        <div class="donutwrap"><div id="donut"></div>
+        <div class="donut-legend" id="donut-legend"></div></div>
+        <p class="note">Share of net position across asset accounts. Revenue accounts are excluded — counting both sides would double-count.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 ACTIVITY -->
+  <section class="group" id="sec-activity" aria-label="Activity">
+    <div class="group-head"><span class="no">03</span><h2>Activity</h2>
+      <p>Journal entries grouped by month</p></div>
+    <div class="grid two">
+      <div class="card"><h3>Journal entries by month</h3>
+        <div class="activity-scroll" id="activity">Loading…</div></div>
+      <div class="card largest"><h3>Largest transactions</h3>
+        <div id="largest">Loading…</div>
+        <p class="note">Ranked by entry amount (total debits = total credits).</p></div>
+    </div>
+  </section>
+  </section>
+
+  <section class="tab-panel" id="panel-budgets" role="tabpanel" aria-labelledby="tab-budgets" data-tab-panel="budgets" hidden>
+  <!-- 06 BUDGETS -->
+  <section class="group" id="sec-budgets" aria-label="Budgets">
+    <div class="group-head"><span class="no">01</span><h2>Budgets</h2>
+      <p>Monthly category limits vs actual spend</p></div>
+    <div class="card"><h3 id="budgets-title">This month</h3>
+      <div id="budgets">Loading…</div>
+      <form class="mini-form" id="budget-form">
+        <input name="category" placeholder="Category (e.g. Groceries)" required maxlength="120" aria-label="Budget category">
+        <input name="month" type="month" required aria-label="Budget month">
+        <input name="limit" type="number" min="1" step="0.01" placeholder="Limit $" required aria-label="Budget limit in dollars">
+        <button class="btn small" type="submit">Set budget</button>
+      </form>
+      <p class="note">Actuals come from journal entries in that month — import a CSV and progress moves immediately. Overshoot is flagged, never hidden.</p>
+    </div>
+  </section>
+
+  <!-- 07 GOALS -->
+  <section class="group" id="sec-goals" aria-label="Goals">
+    <div class="group-head"><span class="no">02</span><h2>Goals</h2>
+      <p>Target, deadline, required per fortnight</p></div>
+    <div class="card"><h3>Savings goals</h3>
+      <div id="goals">Loading…</div>
+      <form class="mini-form" id="goal-form">
+        <input name="name" placeholder="Goal name" required maxlength="120" aria-label="Goal name">
+        <input name="target" type="number" min="1" step="0.01" placeholder="Target $" required aria-label="Goal target in dollars">
+        <input name="saved" type="number" min="0" step="0.01" placeholder="Saved $" aria-label="Already saved in dollars">
+        <input name="deadline" type="date" aria-label="Goal deadline">
+        <button class="btn small" type="submit">Add goal</button>
+        <button class="btn small ghost" type="button" id="example-goal-btn">Add example goal</button>
+      </form>
+      <p class="note">Example goal is labelled example data. Required per fortnight spreads what is left across the fortnights before the deadline.</p>
+    </div>
+  </section>
+
+  </section>
+
+  <section class="tab-panel" id="panel-import" role="tabpanel" aria-labelledby="tab-import" data-tab-panel="import" hidden>
+  <!-- 05 IMPORT -->
+  <section class="group" id="sec-import" aria-label="Import bank CSV">
+    <div class="group-head"><span class="no">01</span><h2>Import</h2>
+      <p>CommBank CSV in, balanced journal entries out</p></div>
+    <div class="import-grid">
+      <div class="card"><h3>Upload a NetBank CSV export</h3>
+        <div class="dropzone" id="dropzone">
+          <div class="dz-title">Drop your CommBank CSV here</div>
+          <div class="dz-sub">Date, Amount, Description, Balance — header or no header.
+            Re-importing the same file is safe: duplicates are skipped, never double-posted.</div>
+          <button class="btn" id="import-btn" type="button">Choose CSV file</button>
+          <input type="file" id="import-file" accept=".csv,text/csv" hidden>
+        </div>
+        <div class="import-result" id="import-result" role="status" aria-live="polite"></div>
+        <p class="note">Parsed locally and stored only in this ledger database — the file never leaves your machine, and no bank password is involved.</p>
+      </div>
+      <div class="card"><h3>Export from NetBank</h3>
+        <ol class="steps">
+          <li>Log in to <b>NetBank</b> on a computer and open the account.</li>
+          <li>Choose <b>Export transactions</b> (under the transaction list).</li>
+          <li>Pick the date range and format <b>CSV</b>, then download.</li>
+          <li>Drop the file here — wages, groceries, fuel, bills, fees and
+            transfers are categorised automatically; everything else lands
+            in Uncategorized for review.</li>
+        </ol>
+        <p class="note">Overlapping exports are fine: rows already imported are recognised by fingerprint and skipped.</p>
+      </div>
+    </div>
+  </section>
+  </section>
+
+  <section class="tab-panel" id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" data-tab-panel="ask" hidden>
+  <!-- 08 ASK -->
+  <section class="group" id="sec-ask" aria-label="Ask your ledger">
+    <div class="group-head"><span class="no">01</span><h2>Ask</h2>
+      <p>Local answers from your imported data only</p></div>
+    <div class="card"><h3>Ask your ledger</h3>
+      <form class="mini-form" id="ask-form" style="margin-top:0">
+        <input name="question" placeholder="How much did I spend on groceries last month?"
+          required maxlength="500" aria-label="Question for your ledger" style="flex:1;min-width:240px">
+        <button class="btn small" type="submit">Ask</button>
+      </form>
+      <div class="counts" style="display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)">
+        <button class="btn small ghost ask-chip" type="button">What is my balance?</button>
+        <button class="btn small ghost ask-chip" type="button">How much did I spend last month?</button>
+        <button class="btn small ghost ask-chip" type="button">Am I over budget?</button>
+        <button class="btn small ghost ask-chip" type="button">How is my goal going?</button>
+        <button class="btn small ghost ask-chip" type="button">What was my largest transaction?</button>
+        <button class="btn small ghost ask-chip" type="button">Forecast my next 3 months</button>
+      </div>
+      <div id="ask-result" role="status" aria-live="polite" style="margin-top:var(--s4)"></div>
+      <p class="note">Deterministic local query layer over journal entries, budgets and goals. Optional local Ollama rephrase if configured — no cloud AI, nothing leaves this machine.</p>
+    </div>
+  </section>
+
+  </section>
+  </main>
+
+  <footer>API docs at <a href="/docs">/docs</a> · Analytics at <a href="/analytics/summary">/analytics/summary</a> · Amounts in AUD, stored as integer cents · ECU Finance portfolio project</footer>
 </div>
+
 <script>
 const fmt = c => (c < 0 ? "-$" : "$") + (Math.abs(c)/100).toLocaleString("en-AU",{minimumFractionDigits:2});
+const fmtK = c => { const v = c/100; return Math.abs(v) >= 1000 ? "$" + (v/1000).toFixed(v % 1000 ? 1 : 0) + "k" : "$" + v.toFixed(0); };
 const esc = s => String(s).replace(/[&<>"]/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
-async function load(){
-  const [tb, accounts, entries] = await Promise.all([
-    fetch("/trial-balance").then(r=>r.json()),
-    fetch("/accounts").then(r=>r.json()),
-    fetch("/journal-entries").then(r=>r.json()),
-  ]);
-  const net = document.getElementById("tb-net");
-  net.textContent = fmt(tb.net_cents);
-  net.className = "big " + (tb.balanced ? "ok" : "bad");
-  document.getElementById("tb-detail").textContent =
-    `Debits ${fmt(tb.total_debits_cents)} = Credits ${fmt(tb.total_credits_cents)} · ` +
-    (tb.balanced ? "Balanced — books net to zero" : "OUT OF BALANCE");
-  const byId = Object.fromEntries(tb.accounts.map(a=>[a.account_id,a]));
-  document.getElementById("accounts").innerHTML = accounts.map(a =>
-    `<div class="row"><div><div class="name">${esc(a.name)}</div><div class="meta">#${a.id} · ${esc(a.type)} · ${esc(a.currency)}</div></div></div>`).join("") || "No accounts yet";
-  document.getElementById("balances").innerHTML = tb.accounts.map(a =>
-    `<div class="row"><div class="name">${esc(a.name)}</div><div class="amt">${fmt(a.balance_cents)}</div></div>`).join("");
-  document.getElementById("entries").innerHTML = entries.slice().reverse().map(e => {
-    const d = e.lines.reduce((s,l)=>s+l.debit_cents,0), c = e.lines.reduce((s,l)=>s+l.credit_cents,0);
-    return `<tr><td>#${e.id}</td><td class="kind" style="text-align:right">${esc(e.kind)}</td><td style="text-align:right">${esc(e.description)}</td><td>${fmt(d)}</td><td>${fmt(c)}</td></tr>`;
-  }).join("") || '<tr><td colspan="5">No entries yet</td></tr>';
+const PALETTE = ["#0d9488","#d97706","#2563eb","#16a34a","#e11d48","#7c3aed"];
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const monthLabel = key => { const [y,m] = key.split("-"); return MONTHS[+m-1] + " " + y.slice(2); };
+const dateLabel = iso => { if(!iso) return ""; const [y,m,d] = iso.split("-"); return `${+d} ${MONTHS[+m-1]}`; };
+
+/* ---------- monthly cashflow: grouped bars + net line (hand-rolled SVG) ---------- */
+function cashflowChart(months){
+  if (!months.length) return "<p class='meta'>No entries yet — post a journal entry to see cashflow.</p>";
+  const W=640,H=320,padL=52,padR=14,padT=26,padB=34, iw=W-padL-padR, ih=H-padT-padB;
+  const max = Math.max(...months.flatMap(m=>[m.income_cents,m.out_cents,m.internal_transfers_cents,Math.abs(m.net_cents)]), 100);
+  const y = v => padT + ih - (v/max)*ih;
+  const slot = iw/months.length, bw = Math.min(20, slot/4.4);
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly cashflow bar chart with net line">`;
+  for (let i=0;i<=4;i++){ const v=max*i/4, yy=y(v);
+    s += `<line class="gridline" x1="${padL}" x2="${W-padR}" y1="${yy}" y2="${yy}"/><text x="${padL-8}" y="${yy+4}" text-anchor="end">${fmtK(v)}</text>`; }
+  s += `<line class="axis" x1="${padL}" x2="${W-padR}" y1="${y(0)}" y2="${y(0)}"/>`;
+  const series = [["income_cents","#0d9488","Income"],["out_cents","#e11d48","Out"],["internal_transfers_cents","#d97706","Internal transfers"]];
+  months.forEach((m,i)=>{
+    const cx = padL + slot*i + slot/2;
+    series.forEach(([key,color,label],j)=>{
+      const v=m[key], x=cx+(j-1)*(bw+3)-bw/2;
+      if (v>0) s += `<rect x="${x.toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw}" height="${(y(0)-y(v)).toFixed(1)}" rx="4" fill="${color}" opacity=".92"><title>${monthLabel(m.month)} ${label}: ${fmt(v)}</title></rect>`;
+    });
+    if (m.income_cents>0) s += `<text class="val" x="${cx-bw-3}" y="${y(m.income_cents)-7}" text-anchor="middle">${fmtK(m.income_cents)}</text>`;
+    s += `<text x="${cx}" y="${H-12}" text-anchor="middle">${monthLabel(m.month)}</text>`;
+  });
+  const pts = months.map((m,i)=>[padL+slot*i+slot/2, y(Math.max(m.net_cents,0))]);
+  s += `<polyline points="${pts.map(p=>p.map(n=>n.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  pts.forEach((p,i)=>{ s += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#16a34a" stroke="#ffffff" stroke-width="1.5"><title>${monthLabel(months[i].month)} net: ${fmt(months[i].net_cents)}</title></circle>`; });
+  return s + "</svg>";
 }
-load().catch(err => { document.getElementById("tb-detail").textContent = "Could not load API data: " + err; });
+
+/* ---------- balance over time: net-position area + per-asset lines ---------- */
+function balanceChart(accounts){
+  const assets = accounts.filter(a=>a.type==="asset" && a.points.length);
+  if (!assets.length) return {svg:"<p class='meta'>No asset-account history yet.</p>", legend:""};
+  // merge asset events into a net-position timeline (carry balances forward)
+  const dates = [...new Set(assets.flatMap(a=>a.points.map(p=>p.date)))].sort();
+  const current = {}; const net = dates.map(d=>{
+    assets.forEach(a=>{ const p=[...a.points].reverse().find(p=>p.date<=d); current[a.account_id]=p?p.balance_cents:0; });
+    return {date:d, v:Object.values(current).reduce((s,v)=>s+v,0)};
+  });
+  const W=520,H=320,padL=52,padR=14,padT=26,padB=34, iw=W-padL-padR, ih=H-padT-padB;
+  const max = Math.max(...net.map(p=>p.v), ...assets.flatMap(a=>a.points.map(p=>p.balance_cents)), 100);
+  const t0 = Date.parse(dates[0]), t1 = Date.parse(dates[dates.length-1]) || t0+1;
+  const x = d => padL + ((Date.parse(d)-t0)/Math.max(t1-t0,1))*iw;
+  const y = v => padT + ih - (v/max)*ih;
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Balance over time area chart">`;
+  for (let i=0;i<=4;i++){ const v=max*i/4, yy=y(v);
+    s += `<line class="gridline" x1="${padL}" x2="${W-padR}" y1="${yy}" y2="${yy}"/><text x="${padL-8}" y="${yy+4}" text-anchor="end">${fmtK(v)}</text>`; }
+  const area = net.map(p=>`${x(p.date).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");
+  s += `<polygon points="${padL},${y(0)} ${area} ${x(dates[dates.length-1]).toFixed(1)},${y(0)}" fill="rgba(13,148,136,.14)"/>`;
+  s += `<polyline points="${area}" fill="none" stroke="#0d9488" stroke-width="2.5" stroke-linejoin="round"/>`;
+  const last = net[net.length-1];
+  s += `<circle cx="${x(last.date)}" cy="${y(last.v)}" r="4.5" fill="#0d9488" stroke="#ffffff" stroke-width="1.5"><title>Net position ${dateLabel(last.date)}: ${fmt(last.v)}</title></circle>`;
+  s += `<text class="val" x="${x(last.date)-6}" y="${y(last.v)-10}" text-anchor="end">${fmtK(last.v)}</text>`;
+  assets.forEach((a,i)=>{
+    const pts = a.points.map(p=>`${x(p.date).toFixed(1)},${y(p.balance_cents).toFixed(1)}`).join(" ");
+    s += `<polyline points="${pts}" fill="none" stroke="${PALETTE[(i+1)%PALETTE.length]}" stroke-width="1.8" stroke-dasharray="1 0" opacity=".9"><title>${esc(a.name)}</title></polyline>`;
+  });
+  [dates[0], dates[Math.floor(dates.length/2)], dates[dates.length-1]].forEach((d,i)=>{
+    s += `<text x="${x(d)}" y="${H-12}" text-anchor="${i===0?"start":i===2?"end":"middle"}">${dateLabel(d)}</text>`; });
+  s += "</svg>";
+  const legend = `<span><i style="background:var(--teal)"></i>Net position</span>` +
+    assets.map((a,i)=>`<span><i style="background:${PALETTE[(i+1)%PALETTE.length]}"></i>${esc(a.name)}</span>`).join("");
+  return {svg:s, legend};
+}
+
+/* ---------- balance-share donut ---------- */
+function donut(tbAccounts){
+  const positive = tbAccounts.filter(a=>a.type==="asset" && a.balance_cents>0);
+  const total = positive.reduce((s,a)=>s+a.balance_cents,0);
+  if (!total) return {svg:"<p class='meta'>No positive balances yet.</p>", legend:""};
+  const R=74, C=2*Math.PI*R; let offset=0, circles="";
+  positive.forEach((a,i)=>{
+    const frac=a.balance_cents/total, len=frac*C;
+    circles += `<circle cx="95" cy="95" r="${R}" fill="none" stroke="${PALETTE[i%PALETTE.length]}" stroke-width="26"
+      stroke-dasharray="${Math.max(len-3,0).toFixed(1)} ${(C-len+3).toFixed(1)}" stroke-dashoffset="${(-offset).toFixed(1)}"
+      transform="rotate(-90 95 95)"><title>${esc(a.name)}: ${fmt(a.balance_cents)} (${(frac*100).toFixed(1)}%)</title></circle>`;
+    offset += len;
+  });
+  const svg = `<svg class="donut" width="190" height="190" viewBox="0 0 190 190" role="img" aria-label="Balance share donut chart">${circles}
+    <text x="95" y="90" text-anchor="middle" fill="var(--faint)" font-size="10" font-weight="700" letter-spacing="1">ASSET ACCOUNTS</text>
+    <text x="95" y="116" text-anchor="middle" fill="var(--ink)" font-size="24" font-weight="760">${positive.length}</text></svg>`;
+  const legend = positive.map((a,i)=>
+    `<div class="row"><div class="name"><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${PALETTE[i%PALETTE.length]};margin-right:8px"></i>${esc(a.name)}</div>
+     <div class="amt">${(a.balance_cents/total*100).toFixed(1)}%</div></div>`).join("");
+  return {svg, legend};
+}
+
+async function load(){
+  const [summary, cashflow, history, tb, entries, budgets, goals] = await Promise.all([
+    fetch("/analytics/summary").then(r=>r.json()),
+    fetch("/analytics/cashflow").then(r=>r.json()),
+    fetch("/analytics/balance-history").then(r=>r.json()),
+    fetch("/trial-balance").then(r=>r.json()),
+    fetch("/journal-entries?limit=100").then(r=>r.json()),
+    fetch("/budgets").then(r=>r.json()),
+    fetch("/goals").then(r=>r.json()),
+  ]);
+
+  document.getElementById("period").textContent = summary.period
+    ? `${dateLabel(summary.period.from)} – ${dateLabel(summary.period.to)} ${summary.period.to.slice(0,4)} · ${summary.transaction_count} journal entries · ${summary.account_count} accounts`
+    : "No entries yet";
+
+  /* overview */
+  document.getElementById("ov-net").textContent = fmt(summary.net_position_cents);
+  document.getElementById("ov-income").textContent = fmt(summary.total_income_cents);
+  document.getElementById("ov-out").textContent =
+    `Out ${fmt(summary.total_out_cents)} · Net ${fmt(summary.net_cents)}`;
+  document.getElementById("ov-savings").textContent = (summary.savings_rate_bps/100).toFixed(1) + "%";
+  if (summary.total_out_cents === 0 && summary.total_income_cents > 0)
+    document.getElementById("ov-savings-note").textContent =
+      "100% because the sample data has no expense postings — internal transfers are tracked separately below";
+  const tbEl = document.getElementById("ov-tb");
+  tbEl.textContent = fmt(tb.net_cents);
+  tbEl.className = "big " + (tb.balanced ? "ok" : "bad");
+  document.getElementById("ov-tb-detail").textContent =
+    `Debits ${fmt(tb.total_debits_cents)} = Credits ${fmt(tb.total_credits_cents)}`;
+  const pill = document.getElementById("ov-tb-pill");
+  pill.hidden = false;
+  pill.textContent = tb.balanced ? "✓ Balanced — books net to zero" : "✕ Out of balance";
+  pill.className = "pill" + (tb.balanced ? "" : " bad");
+  document.getElementById("ov-entries").textContent = summary.transaction_count;
+  document.getElementById("ov-avg").textContent =
+    `journal entries · avg transfer ${fmt(summary.average_transfer_cents)} · avg entry ${fmt(summary.average_entry_cents)}`;
+
+  /* cashflow */
+  document.getElementById("cashflow-chart").innerHTML = cashflowChart(cashflow.months);
+  const bal = balanceChart(history.accounts);
+  document.getElementById("balance-chart").innerHTML = bal.svg;
+  document.getElementById("balance-legend").innerHTML = bal.legend;
+
+  /* accounts */
+  const maxBal = Math.max(...tb.accounts.map(a=>Math.abs(a.balance_cents)), 1);
+  const ICONS = {
+    savings:'<path d="M4 10a8 6 0 0 1 16 0c0 3.5-3.6 6-8 6s-8-2.5-8-6Z"/><circle cx="16.5" cy="9" r=".6" fill="#fff"/><path d="M9 5.5c1-1.4 4-1.4 5 0"/>',
+    wallet:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1" fill="#fff"/>',
+    wages:'<rect x="3" y="8" width="18" height="11" rx="2.5"/><path d="M9 8V6a3 3 0 0 1 3-3v0a3 3 0 0 1 3 3v2M3 13h18"/>',
+    income:'<path d="M12 3v13M7 11l5 5 5-5"/><path d="M4 20h16"/>',
+    expense:'<path d="M12 16V3M7 8l5-5 5 5"/><path d="M4 20h16"/>',
+    generic:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v10M15 9.2c-.7-1-4.6-1.2-4.6.8 0 2.6 4.8 1.4 4.8 3.6 0 2-4 1.9-4.7.7"/>'
+  };
+  const iconFor = a => {
+    const n = a.name.toLowerCase();
+    if (n.includes("saving")) return ICONS.savings;
+    if (n.includes("everyday") || n.includes("wallet")) return ICONS.wallet;
+    if (n.includes("wage") || n.includes("salary")) return ICONS.wages;
+    if (a.type === "revenue") return ICONS.income;
+    if (a.type === "expense") return ICONS.expense;
+    return ICONS.generic;
+  };
+  document.getElementById("accounts").innerHTML = tb.accounts.map((a,i)=>
+    `<div class="acct" title="${esc(a.name)} — ${esc(a.type)} account, balance derived from journal lines">
+      <span class="icon" style="background:linear-gradient(140deg,${PALETTE[i%PALETTE.length]},${PALETTE[(i+2)%PALETTE.length]})">
+        <svg viewBox="0 0 24 24" aria-hidden="true">${iconFor(a)}</svg></span>
+      <div class="body"><div style="display:flex;justify-content:space-between;gap:var(--s3);align-items:baseline">
+        <span class="name">${esc(a.name)}</span>
+        <span class="amt${a.balance_cents<0?" neg":""}">${fmt(a.balance_cents)}</span></div>
+      <div class="meta">${esc(a.type)} · debits ${fmt(a.debits_cents)} · credits ${fmt(a.credits_cents)}</div>
+      <div class="sharebar"><i style="width:${(Math.abs(a.balance_cents)/maxBal*100).toFixed(1)}%;background:${PALETTE[i%PALETTE.length]}"></i></div></div>
+     </div>`).join("")
+     || "<p class='meta'>No accounts yet</p>";
+  const dn = donut(tb.accounts);
+  document.getElementById("donut").innerHTML = dn.svg;
+  document.getElementById("donut-legend").innerHTML = dn.legend;
+
+  /* activity grouped by month, newest first */
+  const acctType = Object.fromEntries(tb.accounts.map(a=>[a.account_id, a.type]));
+  const classify = e => {
+    let income=0, out=0, assetD=0, assetC=0;
+    e.lines.forEach(l=>{ const t=acctType[l.account_id];
+      if(t==="revenue") income += l.credit_cents-l.debit_cents;
+      else if(t==="expense") out += l.debit_cents-l.credit_cents;
+      else if(t==="asset"){ assetD+=l.debit_cents; assetC+=l.credit_cents; } });
+    if (income>0) return ["income","Income"];
+    if (out>0) return ["out","Out"];
+    if (assetD&&assetC) return ["","Transfer"];
+    return ["", e.kind];
+  };
+  const byMonth = {};
+  [...entries].reverse().forEach(e=>{
+    const key=(e.value_date||"").slice(0,7) || "Undated";
+    (byMonth[key] = byMonth[key] || []).push(e);
+  });
+  document.getElementById("activity").innerHTML = Object.keys(byMonth).sort().reverse().map(key=>{
+    const rows = byMonth[key];
+    const total = rows.reduce((s,e)=>s+e.lines.reduce((x,l)=>x+l.debit_cents,0),0);
+    return `<div class="month-head"><span class="m">${key==="Undated"?"Undated":monthLabel(key)}</span>
+      <span class="t">${rows.length} entries · ${fmt(total)} moved</span></div>` +
+      rows.map(e=>{
+        const amt = e.lines.reduce((s,l)=>s+l.debit_cents,0);
+        const [cls,label] = classify(e);
+        const desc = e.description.replace(/^\d{4}-\d{2}-\d{2}\s+/,"");
+        return `<div class="entry"><span class="d">${dateLabel(e.value_date)}</span>
+          <span class="desc" title="${esc(e.description)}">${esc(desc)}</span>
+          <span class="kind ${cls}">${esc(label)}</span>
+          <span class="amt">${fmt(amt)}</span></div>`;
+      }).join("");
+  }).join("") || "<p class='meta'>No entries yet</p>";
+
+  /* budgets */
+  const nowMonth = new Date().toISOString().slice(0,7);
+  const shownBudgets = budgets.filter(b=>b.month===nowMonth).length
+    ? budgets.filter(b=>b.month===nowMonth) : budgets;
+  document.getElementById("budgets-title").textContent =
+    shownBudgets.length && shownBudgets[0].month!==nowMonth
+      ? "Budgets · " + monthLabel(shownBudgets[0].month) : "This month · " + monthLabel(nowMonth);
+  document.getElementById("budgets").innerHTML = shownBudgets.map(b=>{
+    const pct = Math.min(b.pct_bps/100, 100);
+    const cls = b.status==="overshoot" ? "over" : b.status==="near" ? "near" : "";
+    return `<div class="plan-card"><div class="plan-head">
+      <span class="name">${esc(b.category)} <span class="meta">· ${monthLabel(b.month)}</span></span>
+      <span class="status-chip ${b.status}">${b.status==="overshoot"?"Overshoot":b.status==="near"?"Near limit":"Under"}</span></div>
+      <div class="progress" role="progressbar" aria-valuenow="${(b.pct_bps/100).toFixed(0)}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(b.category)} budget used">
+        <i class="${cls}" style="width:${pct}%"></i></div>
+      <div class="meta">${fmt(b.actual_cents)} of ${fmt(b.limit_cents)} · ${(b.pct_bps/100).toFixed(1)}% used ·
+        ${b.remaining_cents>=0 ? fmt(b.remaining_cents)+" remaining" : fmt(-b.remaining_cents)+" over"}
+        ${b.pace ? " · projected " + fmt(b.pace.projected_month_end_cents) + " by month end (" + (b.pace.on_pace?"on pace":"over pace") + ")" : ""}</div></div>`;
+  }).join("") || "<p class='meta'>No budgets yet — set one below, then import a CSV to watch it move.</p>";
+
+  /* goals */
+  document.getElementById("goals").innerHTML = goals.map(g=>{
+    const pct = Math.min(g.pct_bps/100, 100);
+    return `<div class="plan-card"><div class="plan-head">
+      <span class="name">${esc(g.name)}${g.is_example?' <span class="status-chip near">example</span>':""}</span>
+      <span class="amt">${fmt(g.saved_cents)} / ${fmt(g.target_cents)}</span></div>
+      <div class="progress" role="progressbar" aria-valuenow="${(g.pct_bps/100).toFixed(0)}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(g.name)} progress">
+        <i style="width:${pct}%"></i></div>
+      <div class="meta">${(g.pct_bps/100).toFixed(1)}% · ${fmt(g.remaining_cents)} to go
+        ${g.deadline ? " · deadline " + dateLabel(g.deadline) + " " + g.deadline.slice(0,4) +
+          (g.days_left>=0 ? " ("+g.days_left+" days left)" : " (past deadline)") : ""}
+        ${g.required_per_fortnight_cents!==null && !g.reached
+          ? " · needs " + fmt(g.required_per_fortnight_cents) + " per fortnight" : ""}
+        ${g.reached ? " · ✓ reached" : ""}</div></div>`;
+  }).join("") || "<p class='meta'>No goals yet — add one below or start with the labelled example.</p>";
+
+  document.getElementById("largest").innerHTML = summary.largest_transactions.map(t=>
+    `<div class="row"><div><div class="name">${esc(t.description.replace(/^\d{4}-\d{2}-\d{2}\s+/,""))}</div>
+      <div class="meta">${dateLabel(t.date)} · entry #${t.entry_id} · ${esc(t.kind)}</div></div>
+     <div class="amt">${fmt(t.amount_cents)}</div></div>`).join("")
+     || "<p class='meta'>No transactions yet</p>";
+}
+/* ---------- CSV import upload ---------- */
+const dropzone = document.getElementById("dropzone");
+const fileInput = document.getElementById("import-file");
+const importBtn = document.getElementById("import-btn");
+const importResult = document.getElementById("import-result");
+
+async function importFile(file){
+  if (!file) return;
+  importBtn.disabled = true;
+  importResult.innerHTML = "<p class='meta'>Importing " + esc(file.name) + "…</p>";
+  try {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await fetch("/import/csv", {method:"POST", body:form});
+    const body = await res.json();
+    if (!res.ok) throw new Error((body.error && body.error.message) || res.statusText);
+    const cats = Object.entries(body.by_category || {})
+      .map(([k,v]) => esc(k) + " ×" + v).join(" · ");
+    importResult.innerHTML =
+      "<div class='counts'>" +
+      "<span class='count-chip'>✓ " + body.imported + " imported</span>" +
+      "<span class='count-chip skip'>" + body.skipped_duplicates + " duplicates skipped</span>" +
+      (body.errors ? "<span class='count-chip err'>" + body.errors + " row errors</span>" : "") +
+      "</div>" +
+      (body.period ? "<p class='meta'>" + dateLabel(body.period.from) + " – " +
+        dateLabel(body.period.to) + " " + body.period.to.slice(0,4) +
+        (cats ? " · " + cats : "") + "</p>" : "") +
+      (body.error_rows && body.error_rows.length
+        ? "<ul class='error-rows'>" + body.error_rows.map(e =>
+            "<li>Row " + e.row + ": " + esc(e.error) + "</li>").join("") + "</ul>"
+        : "");
+    await load();  // refresh every group with the imported data
+  } catch (err) {
+    importResult.innerHTML = "<p class='meta bad'>Import failed: " + esc(err.message) + "</p>";
+  } finally {
+    importBtn.disabled = false;
+    fileInput.value = "";
+  }
+}
+importBtn.addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", () => importFile(fileInput.files[0]));
+["dragenter","dragover"].forEach(ev => dropzone.addEventListener(ev, e => {
+  e.preventDefault(); dropzone.classList.add("drag"); }));
+["dragleave","drop"].forEach(ev => dropzone.addEventListener(ev, e => {
+  e.preventDefault(); dropzone.classList.remove("drag"); }));
+dropzone.addEventListener("drop", e => importFile(e.dataTransfer.files[0]));
+
+/* ---------- budgets & goals forms ---------- */
+const cents = v => Math.round(parseFloat(v || "0") * 100);
+document.querySelector('#budget-form input[name="month"]').value =
+  new Date().toISOString().slice(0,7);
+document.getElementById("budget-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  await fetch("/budgets", {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({category:f.get("category"), month:f.get("month"),
+                          limit_cents:cents(f.get("limit"))})});
+  e.target.reset();
+  document.querySelector('#budget-form input[name="month"]').value =
+    new Date().toISOString().slice(0,7);
+  load();
+});
+document.getElementById("goal-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  await fetch("/goals", {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({name:f.get("name"), target_cents:cents(f.get("target")),
+      saved_cents:cents(f.get("saved")), deadline:f.get("deadline") || null})});
+  e.target.reset(); load();
+});
+document.getElementById("example-goal-btn").addEventListener("click", async () => {
+  await fetch("/goals/example", {method:"POST"}); load();
+});
+
+/* ---------- ask your ledger ---------- */
+async function askLedger(question){
+  const box = document.getElementById("ask-result");
+  box.innerHTML = "<p class='meta'>Thinking locally…</p>";
+  try {
+    const res = await fetch("/ask", {method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({question})});
+    const body = await res.json();
+    if (!res.ok) throw new Error((body.error && body.error.message) || res.statusText);
+    box.innerHTML = "<p style='font-size:16px;font-weight:650;letter-spacing:-.01em'>" +
+      esc(body.answer) + "</p><p class='note'>" + esc(body.basis) +
+      " · " + body.source_entries + " source entries · engine: " + esc(body.engine) + "</p>";
+  } catch (err) {
+    box.innerHTML = "<p class='meta bad'>Ask failed: " + esc(err.message) + "</p>";
+  }
+}
+document.getElementById("ask-form").addEventListener("submit", e => {
+  e.preventDefault();
+  askLedger(new FormData(e.target).get("question"));
+});
+document.querySelectorAll(".ask-chip").forEach(chip =>
+  chip.addEventListener("click", () => {
+    document.querySelector('#ask-form input[name="question"]').value = chip.textContent;
+    askLedger(chip.textContent);
+  }));
+
+/* ---------- app tabs: one grouped page at a time, hash-routed ---------- */
+const TABS = ["overview","cashflow","budgets","import","ask"];
+const LEGACY_HASH = {"sec-overview":"overview","sec-cashflow":"cashflow",
+  "sec-accounts":"cashflow","sec-activity":"cashflow","sec-import":"import",
+  "sec-budgets":"budgets","sec-goals":"budgets","sec-ask":"ask"};
+function tabFromHash(){
+  const h = location.hash.replace(/^#\/?/,"");
+  if (TABS.includes(h)) return h;
+  return LEGACY_HASH[h] || "overview";
+}
+function activateTab(name, focusTab=false){
+  if (!TABS.includes(name)) name = "overview";
+  document.querySelectorAll("[data-tab-panel]").forEach(panel => {
+    panel.hidden = panel.dataset.tabPanel !== name;
+  });
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    const active = btn.dataset.tab === name;
+    btn.setAttribute("aria-selected", String(active));
+    btn.tabIndex = active ? 0 : -1;
+    if (active && focusTab) btn.focus();
+  });
+  document.title = "Ledger — " + name[0].toUpperCase() + name.slice(1);
+}
+document.querySelectorAll(".tab-btn").forEach((btn, i, btns) => {
+  btn.addEventListener("click", () => {
+    if (location.hash === "#" + btn.dataset.tab) activateTab(btn.dataset.tab);
+    else location.hash = btn.dataset.tab;
+  });
+  btn.addEventListener("keydown", e => {
+    let j = null;
+    if (e.key === "ArrowRight") j = (i + 1) % btns.length;
+    else if (e.key === "ArrowLeft") j = (i - 1 + btns.length) % btns.length;
+    else if (e.key === "Home") j = 0;
+    else if (e.key === "End") j = btns.length - 1;
+    if (j === null) return;
+    e.preventDefault();
+    location.hash = btns[j].dataset.tab;
+    activateTab(btns[j].dataset.tab, true);
+  });
+});
+window.addEventListener("hashchange", () => activateTab(tabFromHash()));
+activateTab(tabFromHash());
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+load().catch(err => { document.getElementById("period").textContent = "Could not load API data: " + err; });
 </script>
 </body>
 </html>

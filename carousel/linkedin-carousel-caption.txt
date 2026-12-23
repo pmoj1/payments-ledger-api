@@ -1,0 +1,17 @@
+I built the engine banks run on.
+
+I'm a Finance and Accounting student at ECU in Perth, and I wanted to understand what actually sits underneath a fintech app. So I built it: a double-entry payments ledger.
+
+Every money movement is written twice, debit and credit, and the trial balance nets to exactly $0.00. Balances are derived from journal entries, never stored. Transfers are idempotent, so a retried payment can never pay twice. Integer cents everywhere, never floats.
+
+On top of the engine: a grouped fintech dashboard with hand-rolled SVG charts, monthly cashflow analytics, budgets measured against actual spend, savings goals with per-fortnight targets, CommBank CSV import that dedupes re-imports by fingerprint, and a local ask-your-ledger Q&A that answers from journal entries with exact figures. No cloud AI, nothing leaves the machine. Password login and a PWA so it lives on my iPhone home screen.
+
+Honest status: this is a portfolio project with synthetic sample data. No real money, no users claimed. Handling other people's money needs licensing, and that is the expensive part of fintech. I built the engine, not a bank, and I would rather say that plainly.
+
+43 tests passing. Stack: FastAPI, PostgreSQL/SQLite, hand-rolled SVG, Fly.io-ready.
+
+Code: https://github.com/pmoj1/payments-ledger-api
+
+Building in public from Perth. Connect if you are in WA tech or finance, or if you have feedback on the ledger design.
+
+#Fintech #BuildInPublic #Python #FastAPI #Accounting #Perth #ECU #SoftwareEngineering #OpenSource

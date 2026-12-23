@@ -1,0 +1,43 @@
+# Fly.io private deployment — see DEPLOY.md before running anything.
+# App name is a proposal: check availability at launch time
+# (`fly apps list` / the launch prompt will say if it is taken).
+app = "payments-ledger"
+primary_region = "syd"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  # SQLite on the persistent volume. Single machine, single user.
+  DATABASE_URL = "sqlite:////data/ledger.db"
+  PORT = "8000"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/health"
+
+[[mounts]]
+  source = "ledger_data"
+  destination = "/data"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+
+# Secrets (set with `fly secrets set`, never in this file):
+#   LEDGER_PASSWORD_HASH  — from scripts/hash_password.py (REQUIRED:
+#                           without it the app runs open, local-dev only)
+#   SESSION_SECRET        — long random string signing session cookies
+# Optional:
+#   OLLAMA_HOST           — local Ollama only; leave unset on Fly
+#                           (no model runs there, deterministic Q&A stands)

@@ -8,6 +8,19 @@ Finance and Accounting student. It uses synthetic data only. It is not
 a real payments product, it holds no real money, and it is not
 connected to any bank or payment rail.
 
+## Screenshots
+
+App-style tabbed dashboard — Overview, Cashflow, Budgets & Goals,
+Import, Ask. Sample transactions only, labelled in the UI.
+
+![Overview tab](docs/screenshots/overview.svg)
+
+![Cashflow tab](docs/screenshots/cashflow.svg)
+
+![Budgets and goals tab](docs/screenshots/budgets-goals.svg)
+
+![Ask tab on mobile](docs/screenshots/ask-mobile.svg)
+
 ## Why this project exists
 
 Every fintech interview eventually asks the same question: how do you
@@ -70,17 +83,32 @@ validation. Transfers check funds before posting and refuse with
 
 - `app/main.py` — FastAPI routes: accounts, deposits, transfers,
   journal entries, reversals, balances, transaction history,
-  trial balance.
+  trial balance, analytics.
+- `app/analytics.py` — cashflow, balance history and summary,
+  derived from journal lines in integer cents.
+- `app/csv_import.py` — CommBank NetBank CSV import: robust parsing,
+  keyword categorisation, fingerprint dedupe so re-imports are
+  no-ops.
+- `app/dashboard.html` — grouped fintech dashboard (overview,
+  cashflow charts, accounts, activity) in one static file with
+  hand-rolled SVG charts; no CDN, works offline. Light
+  white/blue theme, top navigation, one spacing scale, frosted
+  glass cards, blue-gradient key balance card.
 - `app/ledger.py` — the double-entry core: balance derivation,
   balanced-entry enforcement, posting.
 - `app/models.py` — SQLAlchemy models: Account, JournalEntry,
-  JournalLine, IdempotencyKey.
+  JournalLine, IdempotencyKey, ImportedTransaction.
 - `app/schemas.py` — Pydantic request/response validation.
 - `app/database.py` — `DATABASE_URL` driven; PostgreSQL in
   production, SQLite by default so it runs anywhere.
-- `tests/test_ledger.py` — 14 pytest tests covering balanced-entry
+- `tests/test_ledger.py` — 21 pytest tests covering balanced-entry
   enforcement, idempotency replay and conflict, insufficient funds,
-  reversal, trial balance zero, and the transfer happy path.
+  reversal, trial balance zero, the transfer happy path, and the
+  analytics endpoints (cashflow, balance history, summary).
+- `tests/test_csv_import.py` — 6 pytest tests (invented fixture
+  data) covering CSV import, categorisation, re-import dedupe,
+  malformed rows, header variants, and analytics reflecting
+  imports.
 
 ## Run it
 
@@ -151,6 +179,124 @@ Check the trial balance. It must net to zero.
 ```
 curl -s http://127.0.0.1:8000/trial-balance
 ```
+
+## Analytics and dashboard
+
+Three read endpoints turn the journal into fintech numbers, all
+derived from journal lines and grouped by each entry's `value_date`
+(when the transaction happened, not when it was posted — imported or
+backdated entries land in the right month):
+
+- `GET /analytics/cashflow` — monthly income (net credits to revenue
+  accounts), out (net debits to expense accounts), internal
+  transfers (value moved between your own asset accounts — neither
+  income nor spending, so it gets its own series), and net.
+- `GET /analytics/balance-history` — running balance per account
+  after every entry, in value-date order. Optional `account_id`.
+- `GET /analytics/summary` — total income, total out, net position
+  (asset balances), savings rate in basis points (net / income,
+  exact without float money), largest transactions, transaction
+  count, average transfer and average entry.
+
+The dashboard at `/dashboard` groups these the way a fintech product
+would: **01 Overview** (net position, income, savings rate, trial
+balance, activity), **02 Cashflow** (monthly income/out/internal
+bars with a net line, balance-over-time area chart), **03 Accounts**
+(balance cards with share bars and a net-position donut), and
+**04 Activity** (journal entries grouped by month with income /
+transfer / out chips, plus largest transactions). Charts are
+hand-rolled SVG — no chart library, no CDN — so the page works
+offline and every number traces back to an API response.
+
+Check the headline numbers from the terminal.
+
+```
+curl -s http://127.0.0.1:8000/analytics/summary
+```
+
+## Importing a CommBank CSV export
+
+The ledger can ingest a real bank export instead of synthetic data.
+`POST /import/csv` (multipart upload, also the **05 Import** section
+of the dashboard) accepts the NetBank CSV format — `Date, Amount,
+Description, Balance`, no header row, `DD/MM/YYYY` dates, credits
+positive and debits negative — plus header variants, including
+separate Debit/Credit columns.
+
+Export from NetBank:
+
+1. Log in to NetBank on a computer and open the account.
+2. Choose **Export transactions** under the transaction list.
+3. Pick the date range, format **CSV**, and download.
+4. Upload the file on the dashboard (or `curl -F file=@export.csv
+   http://127.0.0.1:8000/import/csv`).
+
+Each row becomes one balanced journal entry against a **Bank
+Account** asset account, dated by the transaction date, and
+categorised by description keywords: salary/wages to **Employer
+Wages**, interest to **Interest Income**, transfers to **Internal
+Transfer Clearing** (so own-account moves stay out of income and
+spending), and debits to **Fuel**, **Groceries**, **Bills &
+Utilities** or **Bank Fees**, defaulting to **Uncategorized** for
+review. Accounts are created automatically on first use. Malformed
+rows are reported per row (`error_rows`) without failing the file.
+
+**Dedupe:** every imported row stores a deterministic fingerprint
+(date + amount + description + running balance) in the same commit
+as its journal entry. Re-importing the same file imports 0 new
+rows, and overlapping exports import only the new rows — the
+response reports `imported`, `skipped_duplicates` and `errors`
+counts. Because the running balance is part of the fingerprint,
+genuinely identical transactions on the same day still import
+separately.
+
+**Privacy:** the file is parsed in memory and stored only in the
+local ledger database. Nothing is uploaded anywhere, and no bank
+password or screen-scraping is involved — a CSV you exported
+yourself is the whole integration. (Live bank feeds in Australia
+run through the Consumer Data Right and accredited providers; that
+is a licensing project, not a code feature, and this portfolio
+project does not pretend otherwise.)
+
+## Budgets and goals
+
+- `POST /budgets` `{category, month, limit_cents}` (upsert per
+  category + month), `GET /budgets?month=YYYY-MM`,
+  `DELETE /budgets/{id}`. Progress is actual spend from journal
+  entries in that month — import a CSV and it moves immediately.
+  Status is `under`, `near` (≥80% used) or `overshoot`, with
+  remaining cents and, inside the current month, pace projection
+  to month end.
+- `POST /goals` `{name, target_cents, saved_cents, account_id?,
+  deadline?}`, `GET /goals`,
+  `POST /goals/{id}/contributions`, `DELETE /goals/{id}`. Progress
+  counts manual savings plus a linked account's derived balance,
+  and reports percent, days left, and the required amount per
+  fortnight to hit the deadline. `POST /goals/example` seeds a
+  clearly labelled example goal (Tuition, $13,000 by 28 Feb 2027)
+  for local/sample use — example data, never presented as real.
+
+Dashboard sections **06 Budgets** (progress bars, remaining, pace)
+and **07 Goals** (progress, countdown, per-fortnight needed) render
+these with add forms.
+
+## Ask your ledger (local AI Q&A)
+
+`POST /ask` `{"question": "..."}` answers money questions from the
+ledger data only: balance/net position, income by month, spending
+by category or month, largest transactions, budget status, goal
+progress, savings rate, and a simple straight-line forecast.
+Answers carry exact figures, a source-entry count, and an honest
+basis label.
+
+The query layer is deterministic — figures are computed from journal
+entries, never generated. Optionally, if `OLLAMA_HOST` is set, a
+local Ollama model (`OLLAMA_MODEL`, default `qwen3.5:4b`) may
+rephrase the answer from the aggregated figures only; it never sees
+raw entries, runs with a short timeout, and any failure falls back
+to the deterministic answer. No cloud AI, and no data leaves the
+machine. Dashboard section **08 Ask** provides the question box and
+example chips.
 
 ## Design decisions and what I learned
 
