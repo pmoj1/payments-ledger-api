@@ -1,0 +1,20 @@
+# Optional PostgreSQL for production-style runs.
+# Local development and tests need none of this: SQLite is the default.
+# Copy .env.example to .env and set a local password before using this.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ledger}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-ledger}
+    ports:
+      - "5432:5432"
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ledger}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-ledger}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db

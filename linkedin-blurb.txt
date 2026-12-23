@@ -1,0 +1,13 @@
+Certificates say you studied it. A working system proves you understand it.
+
+I built a payments ledger API: FastAPI, SQLAlchemy, PostgreSQL, with the two ideas that sit underneath every real payments system.
+
+Double-entry accounting, enforced in code. Every transaction is a journal entry where debits must equal credits, posted entries can never be edited (corrections are reversals, like real accounting), and balances are derived from the ledger, never stored. The trial balance nets to exactly zero, or something is wrong.
+
+Idempotent transfers. If a payment request is retried after a network failure, the customer is not charged twice. Same key, same payload: original result returned. Same key, different payload: conflict flagged. That is the pattern Stripe built its reputation on.
+
+Money in integer cents, never floats. Insufficient-funds checks before posting. 14 automated tests covering the failure cases, not just the happy path.
+
+Honest status: portfolio project, synthetic data, no real money. I am a Finance and Accounting student at Edith Cowan University, and I would rather show the work than list the course.
+
+Next: authentication, multi-currency, and concurrency tests proving two simultaneous transfers cannot overdraw one wallet.
